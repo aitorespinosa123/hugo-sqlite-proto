@@ -1,24 +1,14 @@
-```python
 #!/usr/bin/env python3
 """tools/sqlite2maria.py — base de datos SQLite de Chyrp Lite → volcado SQL para MariaDB.
 
 Filosofía Unix: un filtro. Lee un fichero .sqlite, escribe SQL por la salida
 estándar y los avisos por la salida de errores. Quien carga el SQL en MariaDB
-es el cliente `mariadb`, no este script (Python no trae un controlador de
-MariaDB en la biblioteca estándar, y no hace falta):
+es el cliente mariadb, no este script.
 
-  python3 tools/sqlite2maria.py --origen copia.sqlite > build/chyrp.sql
-  mariadb -u chyrp -p chyrp < build/chyrp.sql
+El volcado NO crea tablas: Chyrp Lite las crea al instalarse sobre MariaDB.
+Cada tabla se vacía (DELETE) y se rellena (INSERT) dentro de UNA transacción.
 
-El volcado NO crea tablas: Chyrp Lite las crea al instalarse sobre MariaDB y
-aquí solo se mueven los DATOS. Para que se pueda repetir sin duplicar, cada
-tabla se vacía (DELETE) y se rellena (INSERT) dentro de UNA transacción.
-
-  literal, ident, insert_lote, lotes, sentencias_tabla, volcado   (PURAS)
-  listar_tablas, leer_tabla, main                                  (efectos)
-
-Solo biblioteca estándar. Límites (a propósito, KISS): sin DDL, sin vistas,
-sin disparadores; `sessions` se omite por defecto (son sesiones caducables).
+Solo biblioteca estándar. La tabla sessions se omite por defecto.
 """
 import argparse
 import sqlite3
@@ -78,6 +68,7 @@ def volcado(tablas, tamano=100):
         cuerpo.extend(sentencias_tabla(nombre, columnas, filas, tamano))
     return PREAMBULO + "".join(cuerpo) + EPILOGO
 
+
 # --- efectos: leer SQLite, escribir en la salida -------------------------------
 
 def listar_tablas(con, excluir):
@@ -100,7 +91,7 @@ def main():
     ap.add_argument("--lote", type=int, default=100, help="filas por INSERT (por defecto 100)")
     args = ap.parse_args()
 
-    con = sqlite3.connect(f"file:{args.origen}?mode=ro", uri=True)  # solo lectura
+    con = sqlite3.connect(f"file:{args.origen}?mode=ro", uri=True)
     tablas = [leer_tabla(con, t) for t in listar_tablas(con, args.excluir)]
     con.close()
 
@@ -111,4 +102,3 @@ def main():
 
 if __name__ == "__main__":
     main()
-```
