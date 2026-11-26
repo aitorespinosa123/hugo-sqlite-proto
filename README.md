@@ -269,3 +269,95 @@ por Chyrp Lite. La migracion evita duplicar las entradas existentes.
 
 El informe de la practica se encuentra en P1.2-Espinosa.md.
 
+
+
+---
+
+## P1.3 - Migración de SQLite a MariaDB
+
+En la rama `mariadb` he realizado la migración de Chyrp Lite
+desde una base de datos SQLite a un servidor MariaDB.
+
+### Entorno utilizado
+
+- Ubuntu 20.04.6 LTS.
+- MariaDB 10.3.39.
+- Docker con PHP 8.3 y la extensión pdo_mysql.
+- Chyrp Lite 2026.03.01.
+- Python 3.8.
+
+### Archivos añadidos y modificados
+
+- `tools/sqlite2maria.py`: script de generación del volcado SQL.
+- `tools/test_sqlite2maria.py`: pruebas unitarias del nuevo script.
+- `Makefile`: nuevo objetivo maria.
+- `README.md`: documentación de los cambios realizados.
+
+### Comandos de ejecución
+
+Ejecutar las pruebas:
+
+```bash
+make test
+```
+
+Generar el volcado SQL desde una copia de SQLite:
+
+```bash
+make maria ORIGEN=$HOME/chyrp-datos/origen-p13.sqlite
+```
+
+Importar los datos en MariaDB:
+
+```bash
+mariadb -u chyrp -p chyrp < build/chyrp.sql
+```
+
+### Resultados de la migración
+
+| Tabla | SQLite | MariaDB |
+|---|---:|---:|
+| posts | 9 | 9 |
+| post_attributes | 27 | 27 |
+| users | 1 | 1 |
+| groups | 5 | 5 |
+| permissions | 73 | 73 |
+| pages | 0 | 0 |
+
+### Comprobaciones realizadas
+
+- Instalación y configuración de MariaDB.
+- Creación de la base de datos con utf8mb4.
+- Usuario con permisos limitados a su base de datos.
+- Comparación de los esquemas de ambos motores.
+- Comparación de mayúsculas y minúsculas.
+- Comprobación de las restricciones VARCHAR.
+- 25 pruebas unitarias superadas correctamente.
+- Migración ejecutada dos veces sin errores ni duplicados.
+- Conservación de entradas, fechas, usuarios y etiquetas.
+- Comprobación del borrador como visitante y administrador.
+- Activación del módulo Tagginator.
+- Creación de una nueva entrada con ID 10.
+- Comparación de ambos blogs desde el navegador.
+
+### Acceso local a los blogs
+
+- SQLite (P1.2): http://127.0.0.1:8081
+- MariaDB (P1.3): http://127.0.0.1:8082
+
+Los puertos corresponden al reenvío de puertos de VirtualBox.
+
+### Conclusión
+
+He comprobado que es posible cambiar el motor de base de datos
+de Chyrp Lite sin perder los registros migrados ni alterar el
+contenido original del blog.
+
+MariaDB funciona como un servidor independiente, utiliza
+usuarios y permisos propios y permite trabajar con transacciones
+mediante InnoDB.
+
+El informe completo de la práctica se encuentra en
+`P1.3-espinosa.md`.
+
+
