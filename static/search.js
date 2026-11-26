@@ -2,27 +2,40 @@
 // Estilo funcional: funciones puras arriba; el DOM (efectos) solo al final.
 //
 // MDN:
-//   fetch                 https://developer.mozilla.org/es/docs/Web/API/Fetch_API
-//   Array.filter / every  https://developer.mozilla.org/es/docs/Web/JavaScript/Reference/Global_Objects/Array/filter
-//   String.normalize      https://developer.mozilla.org/es/docs/Web/JavaScript/Reference/Global_Objects/String/normalize
+//   fetch https://developer.mozilla.org/es/docs/Web/API/Fetch_API
+//   Array.filter / every https://developer.mozilla.org/es/docs/Web/JavaScript/Reference/Global_Objects/Array/filter
+//   String.normalize https://developer.mozilla.org/es/docs/Web/JavaScript/Reference/Global_Objects/String/normalize
 //   Element.replaceChildren https://developer.mozilla.org/es/docs/Web/API/Element/replaceChildren
-//   Escapes Unicode \p{M} https://developer.mozilla.org/es/docs/Web/JavaScript/Reference/Regular_expressions/Unicode_character_class_escape
 
 // --- puras ------------------------------------------------------------------
 
 // "Árbol" → "arbol": minúsculas y sin acentos
 const normalize = s => s.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "");
 
-const terms = query => normalize(query).split(/\s+/).filter(Boolean);
+const terms = query => [...new Set(normalize(query).split(/\s+/).filter(Boolean))];
 
 const haystack = post => normalize(`${post.title} ${post.tags.join(" ")} ${post.text}`);
 
 // Un post coincide si contiene TODOS los términos
 const matches = ts => post => ts.every(t => haystack(post).includes(t));
 
+// EJERCICIO 4: contar las apariciones de un término
+const countMatches = (text, term) => text.split(term).length - 1;
+
+// EJERCICIO 4: calcular la puntuación de cada publicación
+const score = (post, ts) =>
+  ts.reduce((total, term) => total + countMatches(haystack(post), term), 0);
+
+// EJERCICIO 4: ordenar los resultados de mayor a menor puntuación
 const search = (posts, query) => {
   const ts = terms(query);
-  return ts.length ? posts.filter(matches(ts)) : [];
+
+  if (!ts.length) return [];
+
+  return posts
+    .filter(matches(ts))
+    .map(post => ({ ...post, score: score(post, ts) }))
+    .sort((a, b) => b.score - a.score);
 };
 
 // --- efectos (DOM) ----------------------------------------------------------
@@ -35,7 +48,7 @@ const toItem = base => post => {
 
   const meta = document.createElement("span");
   meta.className = "meta";
-  meta.textContent = ` ${post.date.slice(0, 10)} — ${post.summary}`;
+  meta.textContent = ` ${post.date.slice(0, 10)} — ${post.summary} (${post.score} coincidencias)`;
 
   const li = document.createElement("li");
   li.append(a, meta);
@@ -65,3 +78,4 @@ const main = async () => {
 };
 
 main().catch(err => console.error("search.js:", err));
+
